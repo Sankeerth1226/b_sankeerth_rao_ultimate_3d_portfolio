@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B Sankeerth Rao — 3D Software Engineer Portfolio</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Three.js (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    @property --prism-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    :root {
+      --bg-primary: #06070d;
+      --bg-elevated: rgba(14, 18, 32, 0.72);
+      --bg-card: rgba(18, 23, 41, 0.65);
+      --text-primary: #f5f7ff;
+      --text-secondary: #a5b0cf;
+      --text-muted: #6c7696;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --accent-cyan: #5ce1e6;
+      --accent-violet: #a855f7;
+      --accent-rose: #f472b6;
+      --accent-amber: #fbbf24;
+      --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --prism-gradient: conic-gradient(
+        from var(--prism-angle),
+        #5ce1e6,
+        #a855f7,
+        #f472b6,
+        #fbbf24,
+        #5ce1e6
+      );
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f4f6fb;
+      --bg-elevated: rgba(255, 255, 255, 0.82);
+      --bg-card: rgba(255, 255, 255, 0.9);
+      --text-primary: #0d1221;
+      --text-secondary: #434d68;
+      --text-muted: #6f7996;
+      --border-subtle: rgba(13, 18, 33, 0.12);
+      --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    @keyframes prismSpin {
+      to {
+        --prism-angle: 360deg;
+      }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    @keyframes lanyardSwing {
+      0%, 100% {
+        transform: rotate(-2.5deg);
+      }
+      50% {
+        transform: rotate(2.5deg);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .font-serif {
+      font-family: "Instrument Serif", Georgia, serif;
+    }
+
+    .font-mono {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* Fixed 3D & 2D Canvases */
+    #three-canvas,
+    #trail-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #three-canvas {
+      z-index: 0;
+    }
+
+    #trail-canvas {
+      z-index: 40;
+    }
+
+    /* Opening Particle-Cloud Name Reveal */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #11162c 0%, #05060b 80%);
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+
+    #intro-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #intro-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .intro-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    .intro-title {
+      font-size: clamp(2.4rem, 7vw, 5.2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(120deg, #ffffff, #5ce1e6 45%, #c084fc 85%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .intro-sub {
+      color: #a5b0cf;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .skip-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5f7ff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.55rem 1.2rem;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .skip-btn:hover {
+      background: rgba(92, 225, 230, 0.2);
+      transform: translateY(-1px);
+    }
+
+    /* Top Navigation & Dual Theme / FX Controls */
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(16px);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.25rem;
+      list-style: none;
+      font-size: 0.9rem;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-cyan);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-family: "JetBrains Mono", monospace;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn[aria-pressed="true"] {
+      border-color: var(--accent-violet);
+      box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.35);
+    }
+
+    /* Layout Sections */
+    main {
+      position: relative;
+      z-index: 10;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 5rem;
+    }
+
+    section {
+      padding: 4.5rem 0;
+    }
+
+    .section-head {
+      margin-bottom: 2rem;
+    }
+
+    .section-eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.4rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Hero Stage */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 3rem;
+      align-items: center;
+      min-height: 76vh;
+      padding-top: 2rem;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-family: "JetBrains Mono", monospace;
+      background: rgba(92, 225, 230, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(92, 225, 230, 0.3);
+      margin-bottom: 1.25rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 5.5vw, 4.3rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.15rem;
+    }
+
+    .hero h1 span.serif-accent {
+      font-family: "Instrument Serif", serif;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--accent-violet);
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+      max-width: 56ch;
+      margin-bottom: 1.75rem;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      text-decoration: none;
+      padding: 0.8rem 1.4rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+      color: #06070d;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(92, 225, 230, 0.28);
+    }
+
+    .btn-secondary {
+      text-decoration: none;
+      padding: 0.8rem 1.4rem;
+      border-radius: 12px;
+      font-weight: 500;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      transition: border-color 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    /* 3D Particle Ring Portal & Levitating Portrait Card */
+    .hero-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 430px;
+      perspective: 1100px;
+    }
+
+    .orbital-ring {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      border: 1px dashed rgba(92, 225, 230, 0.45);
+      animation: prismSpin 18s linear infinite;
+    }
+
+    .orbital-ring::before {
+      content: "";
+      position: absolute;
+      inset: -16px;
+      border-radius: 50%;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      transform: rotateX(65deg);
+    }
+
+    #horizon-canvas {
+      position: absolute;
+      width: 380px;
+      height: 150px;
+      bottom: 10px;
+      border-radius: 50%;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .portrait-card {
+      position: relative;
+      z-index: 2;
+      width: 270px;
+      padding: 1.25rem;
+      border-radius: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(20px);
+      box-shadow: var(--shadow-card);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+      animation: floatSlow 6s ease-in-out infinite;
+    }
+
+    .portrait-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(92, 225, 230, 0.22), rgba(168, 85, 247, 0.25));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Media & Lanyard Showcase Grid */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .video-wrap {
+      padding: 1rem;
+      border-radius: 24px;
+      background: var(--prism-gradient);
+      animation: prismSpin 8s linear infinite;
+    }
+
+    .video-inner {
+      background: var(--bg-primary);
+      border-radius: 18px;
+      padding: 1.25rem;
+      animation: prismSpin 8s linear infinite reverse;
+    }
+
+    .video-box {
+      width: 100%;
+      max-width: 310px;
+      aspect-ratio: 9 / 16;
+      margin: 0 auto 1rem;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0b0e1a;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 3D Flipping Lanyard ID Card */
+    .lanyard-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .lanyard-strap {
+      width: 14px;
+      height: 64px;
+      background: linear-gradient(180deg, var(--accent-cyan), var(--accent-violet));
+      border-radius: 4px;
+      margin-bottom: -4px;
+      transform-origin: top center;
+      animation: lanyardSwing 4.5s ease-in-out infinite;
+    }
+
+    .lanyard-flip-scene {
+      width: 290px;
+      height: 370px;
+      perspective: 1000px;
+      cursor: pointer;
+      transform-origin: top center;
+      animation: lanyardSwing 4.5s ease-in-out infinite;
+    }
+
+    .lanyard-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lanyard-flip-scene:hover .lanyard-card,
+    .lanyard-flip-scene.flipped .lanyard-card {
+      transform: rotateY(180deg);
+    }
+
+    .lanyard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 20px;
+      padding: 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .lanyard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Periodic Table of Skills */
+    .filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-btn {
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      background: rgba(92, 225, 230, 0.16);
+      color: var(--text-primary);
+      border-color: var(--accent-cyan);
+    }
+
+    .inspector-bar {
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .periodic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .skill-tile {
+      padding: 0.85rem;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+      text-align: left;
+    }
+
+    .skill-tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-cyan);
+    }
+
+    .skill-tile.dimmed {
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .skill-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .skill-sym {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      line-height: 1.2;
+      margin: 0.15rem 0;
+    }
+
+    .skill-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .skill-fam {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+    }
+
+    /* Horizontal Accordion Project Showcase */
+    .accordion-row {
+      display: flex;
+      gap: 1rem;
+      min-height: 360px;
+    }
+
+    .project-panel {
+      flex: 1;
+      padding: 1.5rem;
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(16px);
+      cursor: pointer;
+      transition: flex 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .project-panel.active {
+      flex: 2.6;
+      border-color: var(--accent-violet);
+    }
+
+    .project-details {
+      opacity: 0.78;
+      margin-top: 0.75rem;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .metrics-pill {
+      display: inline-block;
+      margin-top: 0.85rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 8px;
+      background: rgba(168, 85, 247, 0.15);
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+    }
+
+    /* Credentials & Academic Timeline */
+    .timeline {
+      position: relative;
+      padding-left: 2rem;
+      border-left: 2px dashed rgba(92, 225, 230, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .timeline-item {
+      position: relative;
+      padding: 1.35rem 1.5rem;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -2.48rem;
+      top: 1.65rem;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 14px var(--accent-cyan);
+    }
+
+    @media (max-width: 900px) {
+      .hero,
+      .showcase-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .accordion-row {
+        flex-direction: column;
+        min-height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Opening Particle-Cloud Name Reveal -->
+  <div id="intro-overlay" role="dialog" aria-label="Portfolio intro">
+    <canvas id="intro-canvas"></canvas>
+    <div class="intro-content">
+      <div class="intro-title">B Sankeerth Rao</div>
+      <p class="intro-sub">3D Software Engineer · Three.js · Interactive Systems</p>
+      <button type="button" class="skip-btn" id="skip-intro">Skip Intro →</button>
+    </div>
+  </div>
+
+  <!-- Background Three.js Scene & Kinetic Prism Trail Canvas -->
+  <canvas id="three-canvas"></canvas>
+  <canvas id="trail-canvas"></canvas>
+
+  <header class="topbar">
+    <nav class="nav-inner" aria-label="Primary navigation">
+      <a href="#hero" class="brand">
+        <span>◈</span>
+        <span>Sankeerth.3D</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#showcase">Showcase</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#timeline">Timeline</a></li>
+      </ul>
+      <div class="controls">
+        <button type="button" class="ctrl-btn" id="theme-toggle" aria-label="Toggle theme">
+          <span id="theme-icon">🌓</span>
+          <span id="theme-label">Dark Space</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="fx-toggle" aria-pressed="true" aria-label="Toggle 3D FX">
+          <span>✦</span>
+          <span id="fx-label">3D FX: ON</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="hero" class="hero">
+      <div>
+        <div class="badge-pill">● Single-File 3D Portfolio · Three.js r128</div>
+        <h1>
+          B Sankeerth Rao — <span class="serif-accent">3D Software</span> Engineer
+        </h1>
+        <p>
+          Crafting physics-driven 3D interfaces, custom particle simulations, and responsive web
+          experiences with Three.js, HTML5 Canvas, modern CSS3, and Vanilla JavaScript.
+        </p>
+        <div class="cta-row">
+          <a href="#projects" class="btn-primary">Explore Projects</a>
+          <a href="#skills" class="btn-secondary">Inspect 21 Skills</a>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <div class="orbital-ring" aria-hidden="true"></div>
+        <canvas id="horizon-canvas" width="380" height="150"></canvas>
+        <div class="portrait-card" id="tilt-card">
+          <div class="portrait-frame">🪐</div>
+          <div style="font-weight: 700; font-size: 1.15rem;">B Sankeerth Rao</div>
+          <div class="font-mono" style="font-size: 0.78rem; color: var(--accent-cyan);">
+            B.Tech CSE · 8.4 CGPA
+          </div>
+          <p style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 0.5rem;">
+            Move cursor across the card to tilt in 3D space.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Intro Video & 3D Flipping Lanyard ID Card -->
+    <section id="showcase">
+      <div class="section-head">
+        <div class="section-eyebrow">Interactive Stage</div>
+        <h2 class="section-title">Intro Reel &amp; Flipping Developer Badge</h2>
+      </div>
+
+      <div class="showcase-grid">
+        <div class="video-wrap">
+          <div class="video-inner">
+            <div class="font-mono" style="font-size: 0.78rem; color: var(--accent-cyan); margin-bottom: 0.75rem;">
+              9:16 PRISMATIC VIDEO STAGE
+            </div>
+            <div class="video-box">
+              <!-- Replace src with your own 9:16 MP4 video URL -->
+              <video autoplay loop muted playsinline>
+                <source src="" type="video/mp4" />
+              </video>
+              <div style="text-align: center; padding: 1rem; color: var(--text-secondary); font-size: 0.85rem;">
+                Add your <code>.mp4</code> source inside <code>&lt;video&gt;</code> for live 9:16 playback.
+              </div>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">
+              Wrapped in a rotating conic prismatic border with dual-theme support.
+            </p>
+          </div>
+        </div>
+
+        <div class="lanyard-stage">
+          <div class="lanyard-strap" aria-hidden="true"></div>
+          <div class="lanyard-flip-scene" id="lanyard-card" title="Click or hover to flip">
+            <div class="lanyard-card">
+              <div class="lanyard-face">
+                <div>
+                  <div class="font-mono" style="font-size: 0.74rem; color: var(--accent-cyan);">
+                    DEV PASS // 2026
+                  </div>
+                  <h3 style="font-size: 1.35rem; margin-top: 0.4rem;">B Sankeerth Rao</h3>
+                  <p style="font-size: 0.88rem; color: var(--text-secondary);">
+                    3D &amp; Creative Software Engineer
+                  </p>
+                </div>
+                <div style="font-size: 2.6rem; text-align: center;">⚡</div>
+                <div class="font-mono" style="font-size: 0.75rem; color: var(--text-muted);">
+                  Hover or click to inspect credentials →
+                </div>
+              </div>
+              <div class="lanyard-face lanyard-back">
+                <div>
+                  <div class="font-mono" style="font-size: 0.74rem; color: var(--accent-violet);">
+                    CREDENTIALS
+                  </div>
+                  <h3 style="font-size: 1.2rem; margin-top: 0.35rem;">Verified Stack &amp; Academic</h3>
+                  <ul style="margin-top: 0.85rem; padding-left: 1.1rem; font-size: 0.86rem; color: var(--text-secondary);">
+                    <li>B.Tech Computer Science — 8.4 CGPA</li>
+                    <li>Three.js r128 &amp; Custom Shaders/Canvas</li>
+                    <li>Modern CSS3 &amp; Vanilla JS Architecture</li>
+                  </ul>
+                </div>
+                <div class="font-mono" style="font-size: 0.75rem; color: var(--accent-cyan);">
+                  Status: Open to 3D &amp; SWE Roles
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Periodic Table of 21 Skills -->
+    <section id="skills">
+      <div class="section-head">
+        <div class="section-eyebrow">Skill Matrix</div>
+        <h2 class="section-title">Periodic Table of 21 Technical Skills</h2>
+      </div>
+
+      <div class="filter-bar" id="skill-filters">
+        <button type="button" class="filter-btn active" data-family="All">All (21)</button>
+        <button type="button" class="filter-btn" data-family="3D & Graphics">3D &amp; Graphics</button>
+        <button type="button" class="filter-btn" data-family="Frontend">Frontend</button>
+        <button type="button" class="filter-btn" data-family="Systems & Tools">Systems &amp; Tools</button>
+      </div>
+
+      <div class="glass-card inspector-bar" id="skill-inspector">
+        <div>
+          <span class="font-mono" style="color: var(--accent-cyan); font-weight: 600;" id="insp-symbol">Tj</span>
+          <strong style="margin-left: 0.5rem;" id="insp-name">Three.js</strong>
+          <span style="color: var(--text-muted); font-size: 0.85rem; margin-left: 0.4rem;" id="insp-family">[3D &amp; Graphics]</span>
+        </div>
+        <div style="font-size: 0.88rem; color: var(--text-secondary);" id="insp-desc">
+          Interactive 3D scenes, lighting, orbital cameras, and real-time particle systems.
+        </div>
+      </div>
+
+      <div class="periodic-grid" id="periodic-grid"></div>
+    </section>
+
+    <!-- Horizontal Accordion Project Showcase -->
+    <section id="projects">
+      <div class="section-head">
+        <div class="section-eyebrow">Selected Work</div>
+        <h2 class="section-title">Horizontal Accordion Project Showcase</h2>
+      </div>
+
+      <div class="accordion-row" id="project-accordion">
+        <article class="project-panel active">
+          <div>
+            <div class="font-mono" style="font-size: 0.76rem; color: var(--accent-cyan);">01 / 3D PORTFOLIO</div>
+            <h3 style="font-size: 1.3rem; margin-top: 0.35rem;">Cosmic Prismatic Portfolio</h3>
+            <p class="project-details">
+              Single-file 3D developer portfolio with particle-cloud reveal, orbital hero stage,
+              periodic skill table, and dual dark/light modes.
+            </p>
+          </div>
+          <span class="metrics-pill">60 FPS · Zero Framework Overhead</span>
+        </article>
+
+        <article class="project-panel">
+          <div>
+            <div class="font-mono" style="font-size: 0.76rem; color: var(--accent-violet);">02 / CANVAS FX</div>
+            <h3 style="font-size: 1.3rem; margin-top: 0.35rem;">Particle Fog &amp; Horizon Engine</h3>
+            <p class="project-details">
+              Custom 2D canvas particle assembly and misty horizon wave renderer synchronized with
+              pointer motion.
+            </p>
+          </div>
+          <span class="metrics-pill">1,200+ Particles · Smooth DPR Scaling</span>
+        </article>
+
+        <article class="project-panel">
+          <div>
+            <div class="font-mono" style="font-size: 0.76rem; color: var(--accent-rose);">03 / INTERACTIVE UI</div>
+            <h3 style="font-size: 1.3rem; margin-top: 0.35rem;">Kinetic Badge &amp; Grid System</h3>
+            <p class="project-details">
+              Physics-inspired lanyard badge and filterable technical element grid built with
+              semantic HTML5 and CSS 3D transforms.
+            </p>
+          </div>
+          <span class="metrics-pill">Accessible · Keyboard &amp; Touch Ready</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- Credentials & Academic Timeline -->
+    <section id="timeline">
+      <div class="section-head">
+        <div class="section-eyebrow">Milestones</div>
+        <h2 class="section-title">Credentials &amp; Academic Timeline</h2>
+      </div>
+
+      <div class="timeline">
+        <div class="glass-card timeline-item">
+          <div class="font-mono" style="font-size: 0.78rem; color: var(--accent-cyan);">B.TECH CSE · 8.4 CGPA</div>
+          <h3 style="font-size: 1.2rem; margin-top: 0.25rem;">Computer Science &amp; Engineering</h3>
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.35rem;">
+            Core foundations in data structures, algorithms, computer graphics, and software engineering.
+          </p>
+        </div>
+
+        <div class="glass-card timeline-item">
+          <div class="font-mono" style="font-size: 0.78rem; color: var(--accent-violet);">CREATIVE &amp; 3D WEB</div>
+          <h3 style="font-size: 1.2rem; margin-top: 0.25rem;">Interactive Graphics &amp; Frontend Systems</h3>
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.35rem;">
+            Built real-time visual experiments, custom canvas animations, and responsive web interfaces.
+          </p>
+        </div>
+
+        <div class="glass-card timeline-item">
+          <div class="font-mono" style="font-size: 0.78rem; color: var(--accent-amber);">SCHOOLING &amp; CERTIFICATIONS</div>
+          <h3 style="font-size: 1.2rem; margin-top: 0.25rem;">Academic Milestones &amp; Industry Credentials</h3>
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.35rem;">
+            Continuous learning across modern web engineering, 3D graphics workflows, and technical certifications.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 21 Skills Data
+    const SKILLS = [
+      { n: 1, sym: "Tj", name: "Three.js", fam: "3D & Graphics", desc: "WebGL 3D scenes, cameras, materials, and particle fields." },
+      { n: 2, sym: "C2", name: "Canvas 2D", fam: "3D & Graphics", desc: "Real-time particle clouds, fog simulations, and trails." },
+      { n: 3, sym: "3D", name: "CSS 3D", fam: "3D & Graphics", desc: "Perspective transforms, card tilts, and 3D badge flips." },
+      { n: 4, sym: "Pr", name: "Prisms", fam: "3D & Graphics", desc: "Conic gradients, light refraction styling, and glow layers." },
+      { n: 5, sym: "Ph", name: "Physics FX", fam: "3D & Graphics", desc: "Springy motion, pendulum sway, and inertial smoothing." },
+      { n: 6, sym: "Hz", name: "Horizon", fam: "3D & Graphics", desc: "Layered horizon canvases and atmospheric depth cues." },
+      { n: 7, sym: "Sh", name: "Shaders", fam: "3D & Graphics", desc: "Custom visual effects and GPU-friendly rendering." },
+      { n: 8, sym: "H5", name: "HTML5", fam: "Frontend", desc: "Semantic structure, media embedding, and accessible markup." },
+      { n: 9, sym: "C3", name: "CSS3", fam: "Frontend", desc: "Custom properties, @property animations, and glassmorphism." },
+      { n: 10, sym: "JS", name: "Vanilla JS", fam: "Frontend", desc: "Zero-dependency state, DOM orchestration, and event loops." },
+      { n: 11, sym: "Gl", name: "Glass UI", fam: "Frontend", desc: "Translucent surfaces with crisp borders and depth." },
+      { n: 12, sym: "Ty", name: "Typography", fam: "Frontend", desc: "Editorial pairing of Inter, Instrument Serif, and JetBrains Mono." },
+      { n: 13, sym: "Rs", name: "Responsive", fam: "Frontend", desc: "Fluid layouts adapting from mobile screens to wide displays." },
+      { n: 14, sym: "Th", name: "Dual Theme", fam: "Frontend", desc: "Instant switching between Dark Space and Light Gallery modes." },
+      { n: 15, sym: "Gt", name: "Git / GitHub", fam: "Systems & Tools", desc: "Version control, branches, commits, and collaboration." },
+      { n: 16, sym: "Gp", name: "GH Pages", fam: "Systems & Tools", desc: "Fast static hosting and single-file deployment." },
+      { n: 17, sym: "Cs", name: "CSE Core", fam: "Systems & Tools", desc: "Algorithms, data structures, and structured problem solving." },
+      { n: "18", sym: "Op", name: "Perf Tuning", fam: "Systems & Tools", desc: "Frame budgeting, DPR scaling, and clean render loops." },
+      { n: 19, sym: "Ac", name: "Accordion", fam: "Frontend", desc: "Smooth expandable project panels with live metrics." },
+      { n: 20, sym: "Bd", name: "Lanyard ID", fam: "Frontend", desc: "Interactive 3D flipping developer credential card." },
+      { n: 21, sym: "UI", name: "Motion UX", fam: "3D & Graphics", desc: "Tactile micro-interactions and guided visual storytelling." }
+    ];
+
+    const gridEl = document.getElementById("periodic-grid");
+    const inspSym = document.getElementById("insp-symbol");
+    const inspName = document.getElementById("insp-name");
+    const inspFam = document.getElementById("insp-family");
+    const inspDesc = document.getElementById("insp-desc");
+
+    function inspectSkill(skill) {
+      inspSym.textContent = skill.sym;
+      inspName.textContent
